@@ -1,39 +1,3 @@
-const hookRegionSorter = () => {
-    const regionSelect = document.getElementById('region-filter');
-    if (regionSelect) {
-        regionSelect.addEventListener('change', () => {
-            const selectedRegion = regionSelect.value;
-            const url = new URL(window.location.href);
-
-            if (selectedRegion && selectedRegion !== 'all') {
-                url.searchParams.set('region', selectedRegion);
-            } else {
-                url.searchParams.delete('region');
-            }
-            
-            window.location.href = url.toString();
-        });
-    }
-};
-
-const hookSeasonSorter = () => {
-    const seasonSelect = document.getElementById('season-filter');
-    if (seasonSelect) {
-        seasonSelect.addEventListener('change', () => {
-            const selectedSeason = seasonSelect.value;
-            const url = new URL(window.location.href);
-
-            if (selectedSeason && selectedSeason !== 'all') {
-                url.searchParams.set('season', selectedSeason);
-            } else {
-                url.searchParams.delete('season');
-            }
-            
-            window.location.href = url.toString();
-        });
-    }
-};
-
 const hookTrainsCatalog = async () => {
     const listEl = document.getElementById('trains-list');
     const templateEl = document.getElementById('train-card-template');
@@ -87,101 +51,169 @@ const hookTrainsCatalog = async () => {
         }
     }
 };
-const fillFilterOptions = (selectEl, values, selectedValue) => {
-    if (!selectEl) {
-        return;
-    }
 
-    values.forEach((value) => {
-        const optionEl = document.createElement('option');
-        optionEl.value = value;
-        optionEl.textContent = value.charAt(0).toUpperCase() + value.slice(1);
-        selectEl.appendChild(optionEl);
-    });
-
-    if (values.includes(selectedValue)) {
-        selectEl.value = selectedValue;
-    }
-};
-
-const hookTripsCatalog = async () => {
+const hookTripsCatalog = () => {
     const listEl = document.getElementById('trips-list');
     const templateEl = document.getElementById('trip-card-template');
     const loadingEl = document.getElementById('trips-loading');
     const errorEl = document.getElementById('trips-error');
+    const paginationEl = document.getElementById('trips-pagination');
+    const prevEl = document.getElementById('trips-prev');
+    const nextEl = document.getElementById('trips-next');
+    const pageInfoEl = document.getElementById('trips-page-info');
+    const emptyEl = document.getElementById('trips-empty');
+    const filtersFormEl = document.getElementById('filters');
+    const regionSelectEl = document.getElementById('region-filter');
+    const seasonSelectEl = document.getElementById('season-filter');
+    const keywordEl = document.getElementById('keyword-filter');
+    const clearBtnEl = document.getElementById('filters-clear');
 
     if (!listEl || !templateEl) {
         return;
     }
 
-    try {
-        const response = await fetch('/api/trips');
-        if (!response.ok) {
-            throw new Error(`Failed to load trips (${response.status})`);
-        }
+    let currentPage = 1;
 
-        const payload = await response.json();
-        const trips = payload.trips || [];
-        const fragment = document.createDocumentFragment();
-
+    // The URL is the single source of truth: the controls just mirror it.
+    const syncControlsFromUrl = () => {
         const params = new URLSearchParams(window.location.search);
-        const regions = [...new Set(trips.map((trip) => trip.region))];
-        const seasons = [...new Set(trips.map((trip) => trip.bestSeason))];
 
-        fillFilterOptions(document.getElementById('region-filter'), regions, params.get('region'));
-        fillFilterOptions(document.getElementById('season-filter'), seasons, params.get('season'));
+        regionSelectEl.value = params.get('region') || 'all';
+        seasonSelectEl.value = params.get('season') || 'all';
+        keywordEl.value = params.get('q') || '';
+    };
 
-        const selectedRegion = params.get('region');
-        const selectedSeason = params.get('season');
-
-        const visibleTrips = trips.filter((trip) => {
-            const matchesRegion = !selectedRegion || selectedRegion === 'all' || trip.region === selectedRegion;
-            const matchesSeason = !selectedSeason || selectedSeason === 'all' || trip.bestSeason === selectedSeason;
-            return matchesRegion && matchesSeason;
-        });
-
-        visibleTrips.forEach((trip) => {
-            const card = templateEl.content.cloneNode(true);
-
-            card.querySelector('[data-field="card"]').classList.add(trip.region);
-            card.querySelector('[data-field="name"]').textContent = trip.name;
-            card.querySelector('[data-field="region"]').textContent = trip.region;
-            card.querySelector('[data-field="start"]').textContent = trip.startStation;
-            card.querySelector('[data-field="end"]').textContent = trip.endStation;
-            card.querySelector('[data-field="duration"]').textContent = trip.duration;
-            card.querySelector('[data-field="distance"]').textContent = `${trip.distance}km`;
-            card.querySelector('[data-field="description"]').textContent = trip.description;
-
-            const seasonEl = card.querySelector('[data-field="season"]');
-            seasonEl.classList.add(`season-${trip.bestSeason}`);
-            seasonEl.textContent = `Best in ${trip.bestSeason}`;
-
-            card.querySelector('[data-field="link"]').href = `/trips/${trip.id}`;
-
-            const highlightsEl = card.querySelector('[data-field="highlights"]');
-            trip.highlights.forEach((highlight) => {
-                const tagEl = document.createElement('span');
-                tagEl.className = 'highlight-tag';
-                tagEl.textContent = highlight;
-                highlightsEl.appendChild(tagEl);
-            });
-
-            fragment.appendChild(card);
-        });
-
-        listEl.replaceChildren(fragment);
+    const loadTrips = async () => {
+        syncControlsFromUrl();
+        emptyEl.hidden = true;
         if (loadingEl) {
-            loadingEl.hidden = true;
-        }
-    } catch (error) {
-        if (loadingEl) {
-            loadingEl.hidden = true;
+            loadingEl.hidden = false;
         }
         if (errorEl) {
-            errorEl.hidden = false;
-            errorEl.textContent = 'Unable to load trips right now. Please try again in a moment.';
+            errorEl.hidden = true;
         }
-    }
+
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const apiParams = new URLSearchParams({ limit: '10' });
+
+            ['page', 'region', 'season', 'q'].forEach((name) => {
+                if (params.has(name)) {
+                    apiParams.set(name, params.get(name));
+                }
+            });
+
+            const response = await fetch(`/api/trips?${apiParams}`);
+            if (!response.ok) {
+                throw new Error(`Failed to load trips (${response.status})`);
+            }
+
+            const payload = await response.json();
+            const trips = payload.trips || [];
+            const fragment = document.createDocumentFragment();
+
+            trips.forEach((trip) => {
+                const card = templateEl.content.cloneNode(true);
+
+                card.querySelector('[data-field="card"]').classList.add(trip.region);
+                card.querySelector('[data-field="name"]').textContent = trip.name;
+                card.querySelector('[data-field="region"]').textContent = trip.region;
+                card.querySelector('[data-field="start"]').textContent = trip.startStation;
+                card.querySelector('[data-field="end"]').textContent = trip.endStation;
+                card.querySelector('[data-field="duration"]').textContent = trip.duration;
+                card.querySelector('[data-field="distance"]').textContent = `${trip.distance}km`;
+                card.querySelector('[data-field="description"]').textContent = trip.description;
+
+                const seasonEl = card.querySelector('[data-field="season"]');
+                seasonEl.classList.add(`season-${trip.bestSeason}`);
+                seasonEl.textContent = `Best in ${trip.bestSeason}`;
+
+                card.querySelector('[data-field="link"]').href = `/trips/${trip.id}`;
+
+                const highlightsEl = card.querySelector('[data-field="highlights"]');
+                trip.highlights.forEach((highlight) => {
+                    const tagEl = document.createElement('span');
+                    tagEl.className = 'highlight-tag';
+                    tagEl.textContent = highlight;
+                    highlightsEl.appendChild(tagEl);
+                });
+
+                fragment.appendChild(card);
+            });
+
+            listEl.replaceChildren(fragment);
+            const { page, totalPages, hasNextPage, hasPreviousPage } = payload.pagination;
+            currentPage = page;
+
+            emptyEl.hidden = trips.length > 0;
+            paginationEl.hidden = totalPages === 0;
+            pageInfoEl.textContent = `Page ${page} of ${totalPages}`;
+            prevEl.disabled = !hasPreviousPage;
+            nextEl.disabled = !hasNextPage;
+            if (loadingEl) {
+                loadingEl.hidden = true;
+            }
+        } catch (error) {
+            if (loadingEl) {
+                loadingEl.hidden = true;
+            }
+            if (errorEl) {
+                errorEl.hidden = false;
+                errorEl.textContent = 'Unable to load trips right now. Please try again in a moment.';
+            }
+        }
+    };
+
+    const goToPage = (pageNumber) => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('page', pageNumber);
+        window.history.pushState({}, '', url);
+        loadTrips();
+    };
+
+    const applyFilters = () => {
+        const url = new URL(window.location.href);
+        const keyword = keywordEl.value.trim();
+
+        if (regionSelectEl.value === 'all') {
+            url.searchParams.delete('region');
+        } else {
+            url.searchParams.set('region', regionSelectEl.value);
+        }
+
+        if (seasonSelectEl.value === 'all') {
+            url.searchParams.delete('season');
+        } else {
+            url.searchParams.set('season', seasonSelectEl.value);
+        }
+
+        if (keyword === '') {
+            url.searchParams.delete('q');
+        } else {
+            url.searchParams.set('q', keyword);
+        }
+
+        // A new filter can have fewer pages, so always go back to page 1.
+        url.searchParams.delete('page');
+
+        window.history.pushState({}, '', url);
+        loadTrips();
+    };
+
+    filtersFormEl.addEventListener('submit', (event) => {
+        event.preventDefault();
+        applyFilters();
+    });
+    regionSelectEl.addEventListener('change', applyFilters);
+    seasonSelectEl.addEventListener('change', applyFilters);
+    clearBtnEl.addEventListener('click', () => {
+        window.history.pushState({}, '', window.location.pathname);
+        loadTrips();
+    });
+    prevEl.addEventListener('click', () => goToPage(currentPage - 1));
+    nextEl.addEventListener('click', () => goToPage(currentPage + 1));
+    window.addEventListener('popstate', loadTrips);
+    loadTrips();
 };
 
 const hookTripSchedules = () => {
@@ -257,8 +289,6 @@ const hookTripSchedules = () => {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    hookRegionSorter();
-    hookSeasonSorter();
     hookTrainsCatalog();
     hookTripsCatalog();
     hookTripSchedules();

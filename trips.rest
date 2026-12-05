@@ -1,0 +1,88 @@
+@baseUrl = http://localhost:3000
+
+### Default page: page 1, 10 trips, pagination metadata (200)
+GET {{baseUrl}}/api/trips
+
+### Second page (200, different trips than page 1)
+GET {{baseUrl}}/api/trips?page=2
+
+### Smaller page size (200, 5 trips, totalPages changes)
+GET {{baseUrl}}/api/trips?limit=5
+
+### Page and limit together (200)
+GET {{baseUrl}}/api/trips?page=3&limit=5
+
+### Largest allowed limit (200)
+GET {{baseUrl}}/api/trips?limit=50
+
+### Page past the end (200, empty trips, hasNextPage false)
+GET {{baseUrl}}/api/trips?page=999
+
+### Invalid page: zero (400, errors array)
+GET {{baseUrl}}/api/trips?page=0
+
+### Invalid page: negative (400)
+GET {{baseUrl}}/api/trips?page=-1
+
+### Invalid page: not a number (400)
+GET {{baseUrl}}/api/trips?page=abc
+
+### Invalid page: decimal (400)
+GET {{baseUrl}}/api/trips?page=1.5
+
+### Invalid page: empty value (400)
+GET {{baseUrl}}/api/trips?page=
+
+### Invalid limit: zero (400)
+GET {{baseUrl}}/api/trips?limit=0
+
+### Invalid limit: over the maximum of 50 (400)
+GET {{baseUrl}}/api/trips?limit=51
+
+### Invalid limit: not a number (400)
+GET {{baseUrl}}/api/trips?limit=abc
+
+### Both invalid: both errors reported together (400, two entries)
+GET {{baseUrl}}/api/trips?page=0&limit=51
+
+### Repeated parameter (400)
+GET {{baseUrl}}/api/trips?page=1&page=2
+
+### Filter by region (200, filters.region = kansai)
+GET {{baseUrl}}/api/trips?region=kansai
+
+### Filter by season (200, matches the bestSeason field)
+GET {{baseUrl}}/api/trips?season=autumn
+
+### Region and season combined (200)
+GET {{baseUrl}}/api/trips?region=kansai&season=autumn
+
+### Keyword in the name, any case (200)
+GET {{baseUrl}}/api/trips?q=ALPINE
+
+### Keyword in the description only (200, finds romantic-gorge)
+GET {{baseUrl}}/api/trips?q=gorge
+
+### All three filters plus pagination (200, totals reflect the filtered set)
+GET {{baseUrl}}/api/trips?region=kansai&season=autumn&q=line&limit=2&page=1
+
+### No matches (200, empty trips, totalItems 0)
+GET {{baseUrl}}/api/trips?q=zzzzzz
+
+### Regex characters are plain text (200, empty trips, no crash)
+GET {{baseUrl}}/api/trips?q=(
+
+### Invalid season: wrong case (400)
+GET {{baseUrl}}/api/trips?season=Autumn
+
+### Invalid season: "all" is a UI choice, not an API value (400)
+GET {{baseUrl}}/api/trips?season=all
+
+### Invalid region (400)
+GET {{baseUrl}}/api/trips?region=mars
+
+### Invalid keyword: empty (400)
+GET {{baseUrl}}/api/trips?q=
+
+### Several invalid parameters: all errors reported together (400, three entries)
+GET {{baseUrl}}/api/trips?page=0&region=mars&season=all

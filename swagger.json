@@ -14,13 +14,85 @@
   "paths": {
     "/api/trips": {
       "get": {
-        "summary": "Get all trips",
+        "summary": "Get a page of trips, optionally filtered by region, season or keyword",
+        "description": "Returns one page of trips, sorted by name and then id. The region and season filters are exact and case-sensitive, and the q keyword matches any part of a trip's name or description (case-insensitive). Filters combine with AND, and pagination applies to the filtered results. Omit a filter to leave it off. Invalid values return 400 with an errors array listing every problem. A page past the last page, or a search with no matches, returns 200 with an empty list.\n",
         "tags": [
           "Trips"
         ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "example": 1,
+            "description": "Page number to return (whole number, 1 or more)"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "example": 10,
+            "description": "Number of trips per page (whole number from 1 to 50)"
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "central",
+                "northern",
+                "kansai",
+                "hokkaido"
+              ]
+            },
+            "example": "kansai",
+            "description": "Only trips in this region (exact, lowercase). Omit to include all regions."
+          },
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "spring",
+                "summer",
+                "autumn",
+                "winter"
+              ]
+            },
+            "example": "autumn",
+            "description": "Only trips whose best season is this one (exact, lowercase). Omit to include all seasons."
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "example": "gorge",
+            "description": "Keyword searched in the trip name and description (case-insensitive, matches any part of the text, trimmed before use, 1 to 100 characters). Special characters are treated as plain text.\n"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "All trips, wrapped in a trips array",
+            "description": "One page of trips, the filters that were applied, and pagination metadata",
             "content": {
               "application/json": {
                 "schema": {
@@ -30,6 +102,84 @@
                       "type": "array",
                       "items": {
                         "type": "object"
+                      }
+                    },
+                    "filters": {
+                      "type": "object",
+                      "description": "The filters applied to this request; null when a filter was not used",
+                      "properties": {
+                        "region": {
+                          "type": "string",
+                          "nullable": true,
+                          "example": "kansai"
+                        },
+                        "season": {
+                          "type": "string",
+                          "nullable": true,
+                          "example": "autumn"
+                        },
+                        "q": {
+                          "type": "string",
+                          "nullable": true,
+                          "example": "gorge"
+                        }
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "example": 10
+                        },
+                        "totalItems": {
+                          "type": "integer",
+                          "example": 21
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "example": 3
+                        },
+                        "hasNextPage": {
+                          "type": "boolean",
+                          "example": true
+                        },
+                        "hasPreviousPage": {
+                          "type": "boolean",
+                          "example": false
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "One or more query parameters are invalid (page, limit, region, season or q). Every problem is listed in the errors array.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "example": "season"
+                          },
+                          "message": {
+                            "type": "string",
+                            "example": "season must be one of: spring, summer, autumn, winter"
+                          }
+                        }
                       }
                     }
                   }
