@@ -160,5 +160,392 @@
             12
         ],
         "imageUrl": "/images/routes/romantic-gorge.png"
+    },
+    {
+        "id": "kanazawa-castle-line",
+        "name": "Kanazawa Castle Line",
+        "description": "Ride from a historic castle town to the coast past quiet parks and rice fields.",
+        "region": "central",
+        "startStation": "kanazawa",
+        "endStation": "takaoka",
+        "duration": "1 hour",
+        "distance": 45,
+        "highlights": [
+            "Castle town views",
+            "Spring blossom parks",
+            "Coastal rice fields"
+        ],
+        "bestSeason": "spring",
+        "operatingMonths": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+        ],
+        "imageUrl": "/images/routes/sakura-valley.png"
+    },
+    {
+        "id": "takayama-highlands",
+        "name": "Takayama Highlands Rail",
+        "description": "A scenic climb through forested highlands with river views and old merchant towns.",
+        "region": "central",
+        "startStation": "takayama",
+        "endStation": "gero",
+        "duration": "1.5 hours",
+        "distance": 60,
+        "highlights": [
+            "Hida highlands",
+            "River valley views",
+            "Merchant town streets"
+        ],
+        "bestSeason": "autumn",
+        "operatingMonths": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+        ],
+        "imageUrl": "/images/routes/alpine-panorama.png"
+    },
+    {
+        "id": "matsumoto-mountain-scenic",
+        "name": "Matsumoto Mountain Scenic",
+        "description": "Snow-capped peaks line the route between two mountain cities.",
+        "region": "central",
+        "startStation": "matsumoto",
+        "endStation": "nagano",
+        "duration": "1.5 hours",
+        "distance": 65,
+        "highlights": [
+            "Snowy alpine peaks",
+            "Apple orchards",
+            "Mountain hot spring towns"
+        ],
+        "bestSeason": "winter",
+        "operatingMonths": [
+            12,
+            1,
+            2,
+            3
+        ],
+        "imageUrl": "/images/routes/alpine-panorama.png"
+    },
+    {
+        "id": "fuji-lakeside-limited",
+        "name": "Fuji Lakeside Limited",
+        "description": "Watch the great mountain rise above calm lakes on a short summer run.",
+        "region": "central",
+        "startStation": "otsuki",
+        "endStation": "kawaguchiko",
+        "duration": "1 hour",
+        "distance": 26,
+        "highlights": [
+            "Mount Fuji views",
+            "Lakeside stations",
+            "Forest trails"
+        ],
+        "bestSeason": "summer",
+        "operatingMonths": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+        ],
+        "imageUrl": "/images/routes/gorge-explorer.png"
+    },
+    {
+        "id": "sendai-bay-express",
+        "name": "Sendai Bay Express",
+        "description": "A short coastal ride with views over pine-covered islands in the bay.",
+        "region": "northern",
+        "startStation": "sendai",
+        "endStation": "matsushima",
+        "duration": "0.5 hours",
+        "distance": 25,
+        "highlights": [
+            "Bay island views",
+            "Seafood markets",
+            "Pine coast"
+        ],
+        "bestSeason": "autumn",
+        "operatingMonths": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+        ],
+        "imageUrl": "/images/routes/coastal-breeze.png"
+    },
+    {
+        "id": "morioka-orchard-line",
+        "name": "Morioka Orchard Line",
+        "description": "Pass fruit orchards and farm villages on a relaxed countryside route.",
+        "region": "northern",
+        "startStation": "morioka",
+        "endStation": "hanamaki",
+        "duration": "1 hour",
+        "distance": 40,
+        "highlights": [
+            "Apple orchards",
+            "Farm villages",
+            "Mountain backdrop"
+        ],
+        "bestSeason": "autumn",
+        "operatingMonths": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+        ],
+        "imageUrl": "/images/routes/coastal-breeze.png"
+    },
+    {
+        "id": "tsugaru-snow-stove-train",
+        "name": "Tsugaru Snow Stove Train",
+        "description": "Warm up beside a stove car while snow covers the northern plains.",
+        "region": "northern",
+        "startStation": "hirosaki",
+        "endStation": "goshogawara",
+        "duration": "1 hour",
+        "distance": 50,
+        "highlights": [
+            "Stove car experience",
+            "Snowy plains",
+            "Winter festivals"
+        ],
+        "bestSeason": "winter",
+        "operatingMonths": [
+            12,
+            1,
+            2
+        ],
+        "imageUrl": "/images/routes/winter-wetlands.png"
+    },
+    {
+        "id": "akita-lakeshore-rambler",
+        "name": "Akita Lakeshore Rambler",
+        "description": "Long summer days along a deep blue lake with mountain views.",
+        "region": "northern",
+        "startStation": "akita",
+        "endStation": "tazawako",
+        "duration": "2 hours",
+        "distance": 100,
+        "highlights": [
+            "Deep blue lake",
+            "Mountain views",
+            "Hot spring stops"
+        ],
+        "bestSeason": "summer",
+        "operatingMonths": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+        ],
+        "imageUrl": "/images/routes/coastal-breeze.png"
+    },
+    {
+        "id": "yamagata-hot-spring-line",
+        "name": "Yamagata Hot Spring Line",
+        "description": "Cross snowy valleys to reach traditional hot spring towns.",
+        "region": "northern",
+        "startStation": "yamagata",
+        "endStation": "obanazawa",
+        "duration": "1.5 hours",
+        "distance": 55,
+        "highlights": [
+            "Snowy valleys",
+            "Hot spring towns",
+            "Local noodle shops"
+        ],
+        "bestSeason": "winter",
+        "operatingMonths": [
+            12,
+            1,
+            2,
+            3
+        ],
+        "imageUrl": "/images/routes/winter-wetlands.png"
+    },
+    {
+        "id": "kyoto-temple-circuit",
+        "name": "Kyoto Temple Circuit",
+        "description": "Connect two ancient capitals with stops near famous temples and gardens.",
+        "region": "kansai",
+        "startStation": "kyoto",
+        "endStation": "nara",
+        "duration": "1 hour",
+        "distance": 42,
+        "highlights": [
+            "Ancient temples",
+            "Autumn maple gardens",
+            "Tea fields"
+        ],
+        "bestSeason": "autumn",
+        "operatingMonths": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+        ],
+        "imageUrl": "/images/routes/romantic-gorge.png"
+    },
+    {
+        "id": "kobe-harbor-sunset-line",
+        "name": "Kobe Harbor Sunset Line",
+        "description": "Follow the harbor coast west and finish at a hilltop castle.",
+        "region": "kansai",
+        "startStation": "kobe",
+        "endStation": "himeji",
+        "duration": "1 hour",
+        "distance": 55,
+        "highlights": [
+            "Harbor sunsets",
+            "Hilltop castle",
+            "Seaside stations"
+        ],
+        "bestSeason": "summer",
+        "operatingMonths": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+        ],
+        "imageUrl": "/images/routes/coastal-breeze.png"
+    },
+    {
+        "id": "nara-deer-park-line",
+        "name": "Nara Deer Park Line",
+        "description": "A gentle spring ride past old villages and blossoming parks.",
+        "region": "kansai",
+        "startStation": "nara",
+        "endStation": "sakurai",
+        "duration": "0.5 hours",
+        "distance": 27,
+        "highlights": [
+            "Blossoming parks",
+            "Old villages",
+            "Ancient burial mounds"
+        ],
+        "bestSeason": "spring",
+        "operatingMonths": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+        ],
+        "imageUrl": "/images/routes/sakura-valley.png"
+    },
+    {
+        "id": "lake-biwa-loop",
+        "name": "Lake Biwa Loop",
+        "description": "Circle the shore of Japan's largest lake with open water views.",
+        "region": "kansai",
+        "startStation": "otsu",
+        "endStation": "nagahama",
+        "duration": "1 hour",
+        "distance": 60,
+        "highlights": [
+            "Lake views",
+            "Fishing villages",
+            "Summer beaches"
+        ],
+        "bestSeason": "summer",
+        "operatingMonths": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+        ],
+        "imageUrl": "/images/routes/romantic-gorge.png"
+    },
+    {
+        "id": "furano-lavender-express",
+        "name": "Furano Lavender Express",
+        "description": "Purple fields stretch to the horizon on this summer-only farm line.",
+        "region": "hokkaido",
+        "startStation": "asahikawa",
+        "endStation": "furano",
+        "duration": "1 hour",
+        "distance": 54,
+        "highlights": [
+            "Lavender fields",
+            "Farm stands",
+            "Rolling hills"
+        ],
+        "bestSeason": "summer",
+        "operatingMonths": [
+            6,
+            7,
+            8,
+            9
+        ],
+        "imageUrl": "/images/routes/winter-wetlands.png"
+    },
+    {
+        "id": "otaru-canal-line",
+        "name": "Otaru Canal Line",
+        "description": "Hug the cold northern coast and arrive at a lantern-lit canal town.",
+        "region": "hokkaido",
+        "startStation": "sapporo",
+        "endStation": "otaru",
+        "duration": "0.5 hours",
+        "distance": 33,
+        "highlights": [
+            "Winter sea views",
+            "Canal lanterns",
+            "Fresh sushi"
+        ],
+        "bestSeason": "winter",
+        "operatingMonths": [
+            12,
+            1,
+            2,
+            3
+        ],
+        "imageUrl": "/images/routes/winter-wetlands.png"
     }
 ]

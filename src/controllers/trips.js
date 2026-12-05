@@ -1,15 +1,34 @@
 // src/controllers/trips.js
 
 import {
-    getAllTrips as findAllTrips,
     getTripById as findTripById,
+    getPaginatedTrips as findPaginatedTrips,
+    getTripFilterOptions as findTripFilterOptions
 } from '../models/trips.js';
+import { parsePagination } from '../includes/pagination.js';
 
 export async function getAllTrips(req, res) {
     try {
-        const trips = await findAllTrips();
+        const { page, limit, errors } = parsePagination(req.query);
 
-        return res.status(200).json({ trips });
+        if (errors.length > 0) {
+            return res.status(400).json({ errors });
+        }
+        const skip = (page - 1) * limit;
+        const { trips, totalItems } = await findPaginatedTrips({ skip, limit });
+        const totalPages = Math.ceil(totalItems / limit);
+
+        return res.status(200).json({
+            trips,
+            pagination: {
+                page,
+                limit,
+                totalItems,
+                totalPages,
+                hasNextPage: page < totalPages,
+                hasPreviousPage: page > 1
+            }
+        });
     }
     catch (error) {
         console.error('Error fetching trips:', error);
@@ -44,7 +63,10 @@ export async function getTripById(req, res) {
 }
 
 export const listTripsPage = (req, res) => {
-    return res.render('trips/list', { title: 'Trips' });
+    const { regions, seasons } = findTripFilterOptions();
+    
+    return res.render('trips/list', { title: 'Trips', regions, seasons });
+
 };
 
 export const tripDetailsPage = async (req, res, next) => {

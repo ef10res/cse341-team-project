@@ -11,11 +11,35 @@ const router = Router();
  * @swagger
  * /api/trips:
  *   get:
- *     summary: Get all trips
+ *     summary: Get a page of trips
+ *     description: >
+ *       Returns one page of trips, sorted by name and then id. The page and
+ *       limit parameters are validated; invalid values return 400 with an
+ *       errors array. A page past the last page returns 200 with an empty list.
  *     tags: [Trips]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         example: 1
+ *         description: Page number to return (whole number, 1 or more)
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
+ *         example: 10
+ *         description: Number of trips per page (whole number from 1 to 50)
  *     responses:
  *       200:
- *         description: All trips, wrapped in a trips array
+ *         description: One page of trips, wrapped in a trips array, plus pagination metadata
  *         content:
  *           application/json:
  *             schema:
@@ -25,6 +49,45 @@ const router = Router();
  *                   type: array
  *                   items:
  *                     type: object
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 10
+ *                     totalItems:
+ *                       type: integer
+ *                       example: 23
+ *                     totalPages:
+ *                       type: integer
+ *                       example: 3
+ *                     hasNextPage:
+ *                       type: boolean
+ *                       example: true
+ *                     hasPreviousPage:
+ *                       type: boolean
+ *                       example: false
+ *       400:
+ *         description: page or limit is not a valid whole number in range
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 errors:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       field:
+ *                         type: string
+ *                         example: limit
+ *                       message:
+ *                         type: string
+ *                         example: limit must be a whole number between 1 and 50
  *       500:
  *         description: Server error
  *         content:

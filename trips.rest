@@ -1,0 +1,49 @@
+@baseUrl = http://localhost:3000
+
+### Default page: page 1, 10 trips, pagination metadata (200)
+GET {{baseUrl}}/api/trips
+
+### Second page (200, different trips than page 1)
+GET {{baseUrl}}/api/trips?page=2
+
+### Smaller page size (200, 5 trips, totalPages changes)
+GET {{baseUrl}}/api/trips?limit=5
+
+### Page and limit together (200)
+GET {{baseUrl}}/api/trips?page=3&limit=5
+
+### Largest allowed limit (200)
+GET {{baseUrl}}/api/trips?limit=50
+
+### Page past the end (200, empty trips, hasNextPage false)
+GET {{baseUrl}}/api/trips?page=999
+
+### Invalid page: zero (400, errors array)
+GET {{baseUrl}}/api/trips?page=0
+
+### Invalid page: negative (400)
+GET {{baseUrl}}/api/trips?page=-1
+
+### Invalid page: not a number (400)
+GET {{baseUrl}}/api/trips?page=abc
+
+### Invalid page: decimal (400)
+GET {{baseUrl}}/api/trips?page=1.5
+
+### Invalid page: empty value (400)
+GET {{baseUrl}}/api/trips?page=
+
+### Invalid limit: zero (400)
+GET {{baseUrl}}/api/trips?limit=0
+
+### Invalid limit: over the maximum of 50 (400)
+GET {{baseUrl}}/api/trips?limit=51
+
+### Invalid limit: not a number (400)
+GET {{baseUrl}}/api/trips?limit=abc
+
+### Both invalid: both errors reported together (400, two entries)
+GET {{baseUrl}}/api/trips?page=0&limit=51
+
+### Repeated parameter (400)
+GET {{baseUrl}}/api/trips?page=1&page=2
