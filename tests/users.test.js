@@ -310,3 +310,243 @@ describe('GET /api/users authorization', () => {
         expect(response.body.pagination.totalItems).toBe(1);
     });
 });
+
+describe('Users API read response validation', () => {
+    test('administrator receives accurate seeded user data', async () => {
+        // Arrange
+        const expectedUser = await User.findOne({
+            username: 'customer01'
+        }).populate('role').lean();
+
+        // Act
+        const response = await adminAgent.get('/api/users');
+
+        // Assert
+        expect(response.status).toBe(200);
+
+        const user = response.body.users.find(
+            (user) => user.username === 'customer01'
+        );
+
+        expect(user).toBeDefined();
+
+        expect(user).toMatchObject({
+            _id: expectedUser._id.toString(),
+            username: 'customer01',
+            displayName: 'Customer 01',
+            email: 'customer01@example.com',
+            role: {
+                name: 'customer'
+            }
+        });
+    });
+
+    test('customer receives accurate information about their own account', async () => {
+        // Arrange
+        const expectedUser = await User.findOne({
+            username: 'customer01'
+        }).lean();
+
+        // Act
+        const response = await customerAgent.get('/api/users');
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(response.body.users).toHaveLength(1);
+
+        expect(response.body.users[0]).toMatchObject({
+            _id: expectedUser._id.toString(),
+            username: 'customer01',
+            displayName: 'Customer 01',
+            email: 'customer01@example.com',
+            role: {
+                name: 'customer'
+            }
+        });
+    });
+
+    test('administrator response excludes private authentication data for every user', async () => {
+        // Act
+        const response = await adminAgent.get('/api/users?limit=50');
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(response.body.users).toHaveLength(21);
+
+        for (const user of response.body.users) {
+            expect(user).not.toHaveProperty('passwordHash');
+            expect(user).not.toHaveProperty('password');
+        }
+    });
+
+    test('customer response excludes private authentication data', async () => {
+        // Act
+        const response = await customerAgent.get('/api/users');
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(response.body.users).toHaveLength(1);
+
+        const user = response.body.users[0];
+
+        expect(user).not.toHaveProperty('passwordHash');
+        expect(user).not.toHaveProperty('password');
+    });
+
+    test('unauthenticated request returns the expected error response', async () => {
+        // Act
+        const response = await request(app).get('/api/users');
+
+        // Assert
+        expect(response.status).toBe(401);
+        expect(response.body).toEqual({
+            message: 'Log in first'
+        });
+
+        expect(response.body).not.toHaveProperty('users');
+    });
+});
+
+describe('GET /api/users/:id', () => {
+    test('administrator can retrieve an individual user', async () => {
+        // Arrange
+        const expectedUser = await User.findOne({
+            username: 'customer02'
+        }).lean();
+
+        // Act
+        const response = await adminAgent.get(
+            `/api/users/${expectedUser._id}`
+        );
+
+        // Assert
+        expect(response.status).toBe(200);
+
+        expect(response.body.user).toMatchObject({
+            _id: expectedUser._id.toString(),
+            username: 'customer02',
+            displayName: 'Customer 02',
+            email: 'customer02@example.com',
+            role: {
+                name: 'customer'
+            }
+        });
+    });
+
+    test('customer can retrieve their own account', async () => {
+        // Arrange
+        const customer = await User.findOne({
+            username: 'customer01'
+        }).lean();
+
+        // Act
+        const response = await customerAgent.get(
+            `/api/users/${customer._id}`
+        );
+
+        // Assert
+        expect(response.status).toBe(200);
+
+        expect(response.body.user).toMatchObject({
+            _id: customer._id.toString(),
+            username: 'customer01',
+            displayName: 'Customer 01',
+            email: 'customer01@example.com',
+            role: {
+                name: 'customer'
+            }
+        });
+    });
+
+    test('customer cannot retrieve another user', async () => {
+        // Arrange
+        const otherUser = await User.findOne({
+            username: 'customer02'
+        }).lean();
+
+        // Act
+        const response = await customerAgent.get(
+            `/api/users/${otherUser._id}`
+        );
+
+        // Assert
+        expect(response.status).toBe(403);
+        expect(response.body).toEqual({
+            message: 'You do not have permission.'
+        });
+
+        expect(response.body).not.toHaveProperty('user');
+    });
+
+    test('unauthenticated user cannot retrieve an individual user', async () => {
+        // Arrange
+        const customer = await User.findOne({
+            username: 'customer01'
+        }).lean();
+
+        // Act
+        const response = await request(app).get(
+            `/api/users/${customer._id}`
+        );
+
+        // Assert
+        expect(response.status).toBe(401);
+        expect(response.body).toEqual({
+            message: 'Log in first'
+        });
+    });
+
+    test('returns 400 for an invalid user ID', async () => {
+        // Act
+        const response = await adminAgent.get(
+            '/api/users/invalid-id'
+        );
+
+        // Assert
+        expect(response.status).toBe(400);
+        expect(response.body).toEqual({
+            message: 'Invalid user ID'
+        });
+    });
+
+    test('returns 404 when the requested user does not exist', async () => {
+        // Arrange
+        const missingId = new User()._id;
+
+        // Act
+        const response = await adminAgent.get(
+            `/api/users/${missingId}`
+        );
+
+        // Assert
+        expect(response.status).toBe(404);
+        expect(response.body).toEqual({
+            message: 'User not found'
+        });
+    });
+
+    test('individual user responses exclude private authentication data', async () => {
+        // Arrange
+        const customer = await User.findOne({
+            username: 'customer01'
+        }).lean();
+
+        // Act
+        const adminResponse = await adminAgent.get(
+            `/api/users/${customer._id}`
+        );
+
+        const customerResponse = await customerAgent.get(
+            `/api/users/${customer._id}`
+        );
+
+        // Assert
+        expect(adminResponse.status).toBe(200);
+        expect(customerResponse.status).toBe(200);
+
+        for (const response of [adminResponse, customerResponse]) {
+            expect(response.body.user).not.toHaveProperty('passwordHash');
+            expect(response.body.user).not.toHaveProperty('password');
+        }
+    });
+});

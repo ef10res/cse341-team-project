@@ -45,3 +45,10 @@ export const getPaginatedUsers = async ({ filter, skip, limit }) => {
 
     return { users, totalItems };
 };
+
+export const findUserById = async (id) => {
+    return User.findById(id)
+        .select('-passwordHash')
+        .populate('role')
+        .lean();
+};

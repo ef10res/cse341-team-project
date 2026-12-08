@@ -4,8 +4,10 @@ import { getAllTrips, getTripById } from '../controllers/trips.js';
 import { getSchedulesForTrip, getSchedulesForTripAndMonth } from '../controllers/schedules.js';
 import { getAllBookings, getMyBookings } from '../controllers/bookings.js';
 import { requireApiLogin } from '../middleware/auth.js';
-import { getAllUsers } from '../controllers/users.js';
-
+import {
+    getAllUsers,
+    getUserById
+} from '../controllers/users.js';
 
 const router = Router();
 
@@ -508,5 +510,59 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  *                   example: Failed to fetch users
  */
 router.get('/users', requireApiLogin, getAllUsers);
+
+/**
+ * @swagger
+ * /api/users/{id}:
+ *   get:
+ *     summary: Get an individual user by ID
+ *     description: >
+ *       Administrators can retrieve any user.
+ *       Standard users can only retrieve their own account.
+ *       Password hashes are excluded.
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: MongoDB user ObjectId
+ *     responses:
+ *       200:
+ *         description: User retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     _id:
+ *                       type: string
+ *                     username:
+ *                       type: string
+ *                     displayName:
+ *                       type: string
+ *                     email:
+ *                       type: string
+ *                     role:
+ *                       type: object
+ *                       properties:
+ *                         name:
+ *                           type: string
+ *       400:
+ *         description: Invalid user ID
+ *       401:
+ *         description: User is not authenticated
+ *       403:
+ *         description: User does not have permission
+ *       404:
+ *         description: User not found
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/users/:id', requireApiLogin, getUserById);
 
 export default router;

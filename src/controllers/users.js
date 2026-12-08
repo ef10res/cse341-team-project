@@ -1,4 +1,9 @@
-import { getPaginatedUsers } from '../models/users.js';
+import {
+    getPaginatedUsers,
+    findUserById
+} from '../models/users.js';
+
+import mongoose from 'mongoose';
 import { parsePagination } from '../includes/pagination.js';
 
 export async function getAllUsers(req, res) {
@@ -46,3 +51,41 @@ export async function getAllUsers(req, res) {
 export const listUsersPage = (req, res) => {
     return res.render('users', { title: 'User Admin' });
 };
+
+export async function getUserById(req, res) {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).json({
+                message: 'Invalid user ID'
+            });
+        }
+
+        if (
+            req.user.role !== 'admin' &&
+            String(req.user.id) !== id.toLowerCase()
+        ) {
+            return res.status(403).json({
+                message: 'You do not have permission.'
+            });
+        }
+
+        const user = await findUserById(id);
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'User not found'
+            });
+        }
+
+        return res.status(200).json({ user });
+
+    } catch (error) {
+        console.error('Error fetching user:', error);
+
+        return res.status(500).json({
+            message: 'Failed to fetch user'
+        });
+    }
+}
