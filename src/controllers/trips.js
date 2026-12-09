@@ -3,10 +3,17 @@
 import {
     getTripById as findTripById,
     getPaginatedTrips as findPaginatedTrips,
-    getTripFilterOptions as findTripFilterOptions
+    getTripFilterOptions as findTripFilterOptions,
+    createTrip as insertTrip
 } from '../models/trips.js';
 import { parsePagination } from '../includes/pagination.js';
 import { parseTripFilters, buildTripFilter } from '../includes/trip-filters.js';
+import {
+    CREATABLE_FIELDS,
+    isPlainObject,
+    buildUnknownFieldErrors,
+    formatValidationErrors
+} from '../includes/trip-writes.js';
 
 export async function getAllTrips(req, res) {
     try {
@@ -92,3 +99,35 @@ export const tripDetailsPage = async (req, res, next) => {
         return next(error);
     }
 };
+
+export async function addTrip(req, res) {
+    try {
+        if (!isPlainObject(req.body)) {
+            return res.status(400).json({
+                errors: [{ field: 'body', message: 'Send the trip as a JSON object' }]
+            });
+        }
+
+        const unknownFieldErrors = buildUnknownFieldErrors(req.body, CREATABLE_FIELDS);
+
+        if (unknownFieldErrors.length > 0) {
+            return res.status(400).json({ errors: unknownFieldErrors });
+        }
+
+        const createdTrip = await insertTrip(req.body);
+
+        return res.status(201).json(createdTrip);
+    }
+    catch (error) {
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({ errors: formatValidationErrors(error) });
+        }
+        if (error.code === 11000) {
+            return res.status(409).json({ message: 'A trip with that id already exists' });
+        }
+
+        console.error('Error creating trip:', error);
+
+        return res.status(500).json({ message: 'Failed to create trip' });
+    }
+}
