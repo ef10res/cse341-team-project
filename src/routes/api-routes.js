@@ -401,13 +401,16 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  * @swagger
  * /api/users:
  *   get:
- *     summary: Get a paginated list of users
+ *     summary: Get a paginated and filtered list of users
  *     description: >
  *       Returns users sorted by username in ascending order.
- *       Administrators can retrieve all users.
+ *       Administrators can retrieve all matching users.
  *       Standard users can only retrieve their own account.
+ *       Supports role filtering and keyword search by display name,
+ *       username, or email address.
  *       Password hashes are excluded from the response.
- *       A page past the last page returns an empty users array.
+ *       A page past the last page or a search with no matches
+ *       returns an empty users array.
  *     tags: [Users]
  *     parameters:
  *       - in: query
@@ -430,9 +433,26 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  *           default: 10
  *         example: 10
  *         description: Number of users per page
+ *       - in: query
+ *         name: role
+ *         required: false
+ *         description: Filter users by role.
+ *         schema:
+ *           type: string
+ *           enum: [admin, customer]
+ *         example: customer
+ *       - in: query
+ *         name: q
+ *         required: false
+ *         description: Search display names, usernames, or email addresses using MongoDB text search.
+ *         schema:
+ *           type: string
+ *           minLength: 1
+ *           maxLength: 100
+ *         example: pagination
  *     responses:
  *       200:
- *         description: Users retrieved with pagination metadata
+ *         description: Users retrieved with filter and pagination metadata
  *         content:
  *           application/json:
  *             schema:
@@ -460,6 +480,18 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  *                           name:
  *                             type: string
  *                             example: customer
+ *                 filters:
+ *                   type: object
+ *                   properties:
+ *                     role:
+ *                       type: string
+ *                       nullable: true
+ *                       enum: [admin, customer, null]
+ *                       example: customer
+ *                     q:
+ *                       type: string
+ *                       nullable: true
+ *                       example: pagination
  *                 pagination:
  *                   type: object
  *                   properties:
@@ -482,7 +514,7 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  *                       type: boolean
  *                       example: false
  *       400:
- *         description: Invalid pagination parameters
+ *         description: Invalid pagination or filter parameters.
  *         content:
  *           application/json:
  *             schema:
@@ -495,7 +527,7 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  *                     properties:
  *                       field:
  *                         type: string
- *                         example: limit
+ *                         example: role
  *                       message:
  *                         type: string
  *       401:
