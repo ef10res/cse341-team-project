@@ -21,3 +21,7 @@ export const getSchedulesByTripId = async (tripId, month) => {
 export const getScheduleById = async (id) => {
     return schedule.findOne({ id }).lean();
 };
+
+export const countSchedulesByTripId = async (tripId) => {
+    return schedule.countDocuments({ tripId });
+};
