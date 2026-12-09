@@ -1,0 +1,107 @@
+@baseUrl = http://localhost:3000
+
+### Unauthenticated request (401)
+# Run before logging in, with no session cookies.
+GET {{baseUrl}}/api/users
+
+### Login as administrator
+POST {{baseUrl}}/login
+Content-Type: application/x-www-form-urlencoded
+
+email={{adminEmail}}&password={{adminPassword}}
+
+### ========================================
+### VALID PAGINATION REQUESTS
+### Expected status: 200
+### ========================================
+
+### Default pagination
+GET {{baseUrl}}/api/users
+
+### First page
+GET {{baseUrl}}/api/users?page=1&limit=10
+
+### Second page
+GET {{baseUrl}}/api/users?page=2&limit=10
+
+### Third page
+GET {{baseUrl}}/api/users?page=3&limit=10
+
+### Custom limit
+GET {{baseUrl}}/api/users?limit=5
+
+### Maximum limit
+GET {{baseUrl}}/api/users?limit=50
+
+### Page past the last page
+GET {{baseUrl}}/api/users?page=999
+
+### Maximum page number
+GET {{baseUrl}}/api/users?page=1000000
+
+### ========================================
+### INVALID PAGINATION REQUESTS
+### Expected status: 400
+### ========================================
+
+### Page zero
+GET {{baseUrl}}/api/users?page=0
+
+### Negative page
+GET {{baseUrl}}/api/users?page=-1
+
+### Invalid page string
+GET {{baseUrl}}/api/users?page=abc
+
+### Decimal page
+GET {{baseUrl}}/api/users?page=1.5
+
+### Empty page
+GET {{baseUrl}}/api/users?page=
+
+### Page exceeds maximum
+GET {{baseUrl}}/api/users?page=1000001
+
+### Repeated page parameter
+GET {{baseUrl}}/api/users?page=1&page=2
+
+### Limit zero
+GET {{baseUrl}}/api/users?limit=0
+
+### Negative limit
+GET {{baseUrl}}/api/users?limit=-1
+
+### Limit exceeds maximum
+GET {{baseUrl}}/api/users?limit=51
+
+### Invalid limit string
+GET {{baseUrl}}/api/users?limit=abc
+
+### Decimal limit
+GET {{baseUrl}}/api/users?limit=1.5
+
+### Empty limit
+GET {{baseUrl}}/api/users?limit=
+
+### Repeated limit parameter
+GET {{baseUrl}}/api/users?limit=5&limit=10
+
+### Multiple invalid parameters
+GET {{baseUrl}}/api/users?page=0&limit=51
+
+### ========================================
+### CUSTOMER AUTHORIZATION
+### ========================================
+
+### Login as customer
+# Clear the administrator session cookies first.
+POST {{baseUrl}}/login
+Content-Type: application/x-www-form-urlencoded
+
+email={{customerEmail}}&password={{customerPassword}}
+
+### Customer can only retrieve their own account
+GET {{baseUrl}}/api/users
+
+### Customer cannot retrieve other users
+GET {{baseUrl}}/api/users?page=2

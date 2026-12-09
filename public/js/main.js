@@ -294,6 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
     hookTripSchedules();
     hookBookingsAdmin();
     hookUserDashboard();
+    hookUsersAdmin();
 });
 
 const hookBookingsAdmin = async () => {
@@ -411,3 +412,130 @@ async function hookUserDashboard() {
         loading.hidden = true;
     }
 }
+
+const hookUsersAdmin = () => {
+    const listEl = document.getElementById('users-list');
+    const templateEl = document.getElementById('user-card-template');
+    const loadingEl = document.getElementById('users-loading');
+    const errorEl = document.getElementById('users-error');
+    const emptyEl = document.getElementById('users-empty');
+    const paginationEl = document.getElementById('users-pagination');
+    const prevEl = document.getElementById('users-prev');
+    const nextEl = document.getElementById('users-next');
+    const pageInfoEl = document.getElementById('users-page-info');
+
+    if (!listEl || !templateEl) {
+        return;
+    }
+
+    let currentPage = 1;
+    let requestId = 0;
+
+    const loadUsers = async () => {
+        const activeRequest = ++requestId;
+
+        loadingEl.hidden = false;
+        errorEl.hidden = true;
+        emptyEl.hidden = true;
+        prevEl.disabled = true;
+        nextEl.disabled = true;
+
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const apiParams = new URLSearchParams({ limit: '10' });
+
+            params.getAll('page').forEach((page) => {
+                apiParams.append('page', page);
+            });
+
+            const response = await fetch(`/api/users?${apiParams}`);
+
+            if (!response.ok) {
+                throw new Error(`Failed to load users (${response.status})`);
+            }
+
+            const payload = await response.json();
+
+            if (activeRequest !== requestId) {
+                return;
+            }
+
+            const users = payload.users || [];
+            const fragment = document.createDocumentFragment();
+
+            users.forEach((user) => {
+                const card = templateEl.content.cloneNode(true);
+
+                card.querySelector('[data-field="username"]').textContent =
+                    user.username;
+
+                card.querySelector('[data-field="displayName"]').textContent =
+                    user.displayName;
+
+                card.querySelector('[data-field="email"]').textContent =
+                    user.email;
+
+                card.querySelector('[data-field="role"]').textContent =
+                    user.role?.name || 'Unknown';
+
+                fragment.appendChild(card);
+            });
+
+            listEl.replaceChildren(fragment);
+
+            const {
+                page,
+                totalPages,
+                hasNextPage,
+                hasPreviousPage
+            } = payload.pagination;
+
+            currentPage = page;
+
+            emptyEl.hidden = users.length > 0;
+            paginationEl.hidden = totalPages === 0;
+
+            pageInfoEl.textContent = `Page ${page} of ${totalPages}`;
+
+            prevEl.disabled = !hasPreviousPage;
+            nextEl.disabled = !hasNextPage;
+
+        } catch (error) {
+            if (activeRequest !== requestId) {
+                return;
+            }
+
+            console.error('Error loading users:', error);
+
+            listEl.replaceChildren();
+            paginationEl.hidden = true;
+            errorEl.hidden = false;
+
+            errorEl.textContent =
+                'Unable to load users. Please check the page number or try again.';
+
+        } finally {
+            if (activeRequest === requestId) {
+                loadingEl.hidden = true;
+            }
+        }
+    };
+
+    const goToPage = (pageNumber) => {
+        const url = new URL(window.location.href);
+
+        url.searchParams.set('page', pageNumber);
+
+        window.history.pushState({}, '', url);
+
+        loadUsers();
+    };
+
+    prevEl.addEventListener('click', () => goToPage(currentPage - 1));
+
+    nextEl.addEventListener('click', () => goToPage(currentPage + 1));
+
+    window.addEventListener('popstate', loadUsers);
+
+    loadUsers();
+};

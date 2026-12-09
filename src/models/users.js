@@ -30,3 +30,43 @@ export const createUser = async ({ displayName, username, email, password })=> {
 
     return newUser._id.toString();
 }
+
+export const getPaginatedUsers = async ({ filter, skip, limit }) => {
+    const [users, totalItems] = await Promise.all([
+        User.find(filter)
+            .select('-passwordHash')
+            .populate('role')
+            .sort({ username: 1, _id: 1 })
+            .skip(skip)
+            .limit(limit)
+            .lean(),
+        User.countDocuments(filter)
+    ]);
+
+    return { users, totalItems };
+};
+
+export const findUserById = async (id) => {
+    return User.findById(id)
+        .select('-passwordHash')
+        .populate('role')
+        .lean();
+};
+
+export const updateUserById = async (id, updates) => {
+    return User.findByIdAndUpdate(
+        id,
+        { $set: updates },
+        {
+            returnDocument: 'after',
+            runValidators: true
+        }
+    )
+        .select('-passwordHash')
+        .populate('role')
+        .lean();
+};
+
+export const deleteUserById = async (id) => {
+    return User.findByIdAndDelete(id);
+};
