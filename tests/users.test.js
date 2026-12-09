@@ -550,3 +550,519 @@ describe('GET /api/users/:id', () => {
         }
     });
 });
+
+describe('POST /register', () => {
+    const registrationData = {
+        displayName: 'New Customer',
+        username: 'newcustomer',
+        email: 'newcustomer@example.com',
+        password: 'NewPassword123!'
+    };
+
+    test('successfully registers a new user', async () => {
+        // Arrange
+        const initialCount = await User.countDocuments();
+
+        // Act
+        const response = await request(app)
+            .post('/register')
+            .type('form')
+            .send(registrationData);
+
+        // Assert
+        expect(response.status).toBe(302);
+        expect(response.headers.location).toBe('/login');
+
+        const createdUser = await User.findOne({
+            username: registrationData.username
+        }).populate('role');
+
+        expect(createdUser).not.toBeNull();
+
+        expect(createdUser.displayName).toBe(
+            registrationData.displayName
+        );
+
+        expect(createdUser.email).toBe(
+            registrationData.email
+        );
+
+        expect(createdUser.username).toBe(
+            registrationData.username
+        );
+
+        expect(createdUser.role.name).toBe('customer');
+
+        expect(createdUser.passwordHash).not.toBe(
+            registrationData.password
+        );
+
+        expect(
+            await bcrypt.compare(
+                registrationData.password,
+                createdUser.passwordHash
+            )
+        ).toBe(true);
+
+        expect(await User.countDocuments()).toBe(
+            initialCount + 1
+        );
+    });
+
+    test.each([
+        'displayName',
+        'username',
+        'email',
+        'password'
+    ])('rejects registration when %s is missing', async (field) => {
+        // Arrange
+        const invalidData = { ...registrationData };
+        delete invalidData[field];
+
+        const initialCount = await User.countDocuments();
+
+        // Act
+        const response = await request(app)
+            .post('/register')
+            .type('form')
+            .send(invalidData);
+
+        // Assert
+        expect(response.status).toBe(400);
+
+        expect(await User.countDocuments()).toBe(
+            initialCount
+        );
+    });
+
+    test('rejects passwords shorter than eight characters', async () => {
+        // Arrange
+        const initialCount = await User.countDocuments();
+
+        // Act
+        const response = await request(app)
+            .post('/register')
+            .type('form')
+            .send({
+                ...registrationData,
+                password: 'short'
+            });
+
+        // Assert
+        expect(response.status).toBe(400);
+
+        expect(await User.countDocuments()).toBe(
+            initialCount
+        );
+    });
+
+    test('rejects registration with a duplicate email', async () => {
+        // Arrange
+        const initialCount = await User.countDocuments();
+
+        // Act
+        const response = await request(app)
+            .post('/register')
+            .type('form')
+            .send({
+                ...registrationData,
+                email: 'customer01@example.com'
+            });
+
+        // Assert
+        expect(response.status).toBe(409);
+
+        expect(await User.countDocuments()).toBe(
+            initialCount
+        );
+
+        expect(await User.findOne({
+            username: registrationData.username
+        })).toBeNull();
+    });
+
+    test('rejects registration with a duplicate username', async () => {
+        // Arrange
+        const initialCount = await User.countDocuments();
+
+        // Act
+        const response = await request(app)
+            .post('/register')
+            .type('form')
+            .send({
+                ...registrationData,
+                username: 'customer01'
+            });
+
+        // Assert
+        expect(response.status).toBe(409);
+
+        expect(await User.countDocuments()).toBe(
+            initialCount
+        );
+
+        expect(await User.findOne({
+            email: registrationData.email
+        })).toBeNull();
+    });
+});
+
+describe('PATCH /api/users/:id', () => {
+    test('administrator can update an existing user', async () => {
+        // Arrange
+        const user = await User.findOne({
+            username: 'customer02'
+        });
+
+        const updates = {
+            displayName: 'Updated Customer',
+            username: 'updatedcustomer',
+            email: 'updated@example.com'
+        };
+
+        // Act
+        const response = await adminAgent
+            .patch(`/api/users/${user._id}`)
+            .send(updates);
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(response.body.user).toMatchObject(updates);
+        expect(response.body.user._id).toBe(user._id.toString());
+        expect(response.body.user).not.toHaveProperty('passwordHash');
+
+        const updatedUser = await User.findById(user._id);
+
+        expect(updatedUser.displayName).toBe(updates.displayName);
+        expect(updatedUser.username).toBe(updates.username);
+        expect(updatedUser.email).toBe(updates.email);
+        expect(updatedUser.passwordHash).toBe(user.passwordHash);
+        expect(updatedUser.role.toString()).toBe(user.role.toString());
+    });
+
+    test('customer can update their own account', async () => {
+        const user = await User.findOne({
+            username: 'customer01'
+        });
+
+        const response = await customerAgent
+            .patch(`/api/users/${user._id}`)
+            .send({
+                displayName: 'Updated Name'
+            });
+
+        expect(response.status).toBe(200);
+        expect(response.body.user.displayName).toBe('Updated Name');
+        expect(response.body.user).not.toHaveProperty('passwordHash');
+
+        const updatedUser = await User.findById(user._id);
+
+        expect(updatedUser.displayName).toBe('Updated Name');
+        expect(updatedUser.username).toBe(user.username);
+        expect(updatedUser.email).toBe(user.email);
+    });
+
+    test('customer cannot update another user', async () => {
+        const user = await User.findOne({
+            username: 'customer02'
+        });
+
+        const response = await customerAgent
+            .patch(`/api/users/${user._id}`)
+            .send({
+                displayName: 'Unauthorized Update'
+            });
+
+        expect(response.status).toBe(403);
+        expect(response.body.message).toBe(
+            'You do not have permission.'
+        );
+
+        const unchangedUser = await User.findById(user._id);
+
+        expect(unchangedUser.toObject()).toEqual(user.toObject());
+    });
+
+    test('unauthenticated user cannot update an account', async () => {
+        const user = await User.findOne({
+            username: 'customer01'
+        });
+
+        const response = await request(app)
+            .patch(`/api/users/${user._id}`)
+            .send({
+                displayName: 'Unauthorized Update'
+            });
+
+        expect(response.status).toBe(401);
+        expect(response.body.message).toBe('Log in first');
+
+        const unchangedUser = await User.findById(user._id);
+
+        expect(unchangedUser.toObject()).toEqual(user.toObject());
+    });
+
+    test('returns 400 for an invalid user ID', async () => {
+        const response = await adminAgent
+            .patch('/api/users/invalid-id')
+            .send({
+                displayName: 'Updated Name'
+            });
+
+        expect(response.status).toBe(400);
+        expect(response.body.message).toBe('Invalid user ID');
+    });
+
+    test('returns 404 when the user does not exist', async () => {
+        const nonexistentId = new User()._id;
+
+        const response = await adminAgent
+            .patch(`/api/users/${nonexistentId}`)
+            .send({
+                displayName: 'Updated Name'
+            });
+
+        expect(response.status).toBe(404);
+        expect(response.body.message).toBe('User not found');
+
+        expect(await User.findById(nonexistentId)).toBeNull();
+    });
+
+    test.each([
+        ['empty request', {}],
+        ['empty display name', { displayName: '' }],
+        ['whitespace username', { username: '   ' }],
+        ['invalid email type', { email: 123 }],
+        ['unsupported field', { unknownField: 'value' }],
+        ['password hash update', { passwordHash: 'newhash' }]
+    ])('rejects invalid update data: %s', async (description, updates) => {
+        const user = await User.findOne({
+            username: 'customer01'
+        });
+
+        const response = await adminAgent
+            .patch(`/api/users/${user._id}`)
+            .send(updates);
+
+        expect(response.status).toBe(400);
+
+        const unchangedUser = await User.findById(user._id);
+
+        expect(unchangedUser.toObject()).toEqual(user.toObject());
+    });
+
+    test('customer cannot change their role to administrator', async () => {
+        const user = await User.findOne({
+            username: 'customer01'
+        });
+
+        const adminRole = await Role.findOne({
+            name: 'admin'
+        });
+
+        const response = await customerAgent
+            .patch(`/api/users/${user._id}`)
+            .send({
+                role: adminRole._id.toString()
+            });
+
+        expect(response.status).toBe(400);
+
+        const unchangedUser = await User.findById(user._id);
+
+        expect(unchangedUser.toObject()).toEqual(user.toObject());
+    });
+
+    test.each([
+        ['email', 'customer02@example.com'],
+        ['username', 'customer02']
+    ])('rejects an update with a duplicate %s', async (field, value) => {
+        const user = await User.findOne({
+            username: 'customer01'
+        });
+
+        const response = await adminAgent
+            .patch(`/api/users/${user._id}`)
+            .send({
+                [field]: value
+            });
+
+        expect(response.status).toBe(409);
+        expect(response.body.message).toBe(
+            'That email or username is already registered.'
+        );
+
+        const unchangedUser = await User.findById(user._id);
+
+        expect(unchangedUser.toObject()).toEqual(user.toObject());
+    });
+});
+
+describe('DELETE /api/users/:id', () => {
+    test('administrator can delete a customer', async () => {
+        // Arrange
+        const user = await User.findOne({
+            username: 'customer02'
+        });
+
+        const initialCount = await User.countDocuments();
+
+        // Act
+        const response = await adminAgent
+            .delete(`/api/users/${user._id}`);
+
+        // Assert
+        expect(response.status).toBe(204);
+        expect(response.text).toBe('');
+
+        expect(await User.findById(user._id)).toBeNull();
+
+        expect(await User.countDocuments()).toBe(
+            initialCount - 1
+        );
+    });
+
+    test('customer cannot delete their own account', async () => {
+        const user = await User.findOne({
+            username: 'customer01'
+        });
+
+        const initialCount = await User.countDocuments();
+
+        const response = await customerAgent
+            .delete(`/api/users/${user._id}`);
+
+        expect(response.status).toBe(403);
+        expect(response.body.message).toBe(
+            'You do not have permission.'
+        );
+
+        const unchangedUser = await User.findById(user._id);
+
+        expect(unchangedUser.toObject()).toEqual(user.toObject());
+        expect(await User.countDocuments()).toBe(initialCount);
+    });
+
+    test('customer cannot delete another user', async () => {
+        const user = await User.findOne({
+            username: 'customer02'
+        });
+
+        const initialCount = await User.countDocuments();
+
+        const response = await customerAgent
+            .delete(`/api/users/${user._id}`);
+
+        expect(response.status).toBe(403);
+        expect(response.body.message).toBe(
+            'You do not have permission.'
+        );
+
+        const unchangedUser = await User.findById(user._id);
+
+        expect(unchangedUser.toObject()).toEqual(user.toObject());
+        expect(await User.countDocuments()).toBe(initialCount);
+    });
+
+    test('unauthenticated user cannot delete an account', async () => {
+        const user = await User.findOne({
+            username: 'customer02'
+        });
+
+        const initialCount = await User.countDocuments();
+
+        const response = await request(app)
+            .delete(`/api/users/${user._id}`);
+
+        expect(response.status).toBe(401);
+        expect(response.body.message).toBe('Log in first');
+
+        const unchangedUser = await User.findById(user._id);
+
+        expect(unchangedUser.toObject()).toEqual(user.toObject());
+        expect(await User.countDocuments()).toBe(initialCount);
+    });
+
+    test('administrator cannot delete their own account', async () => {
+        const admin = await User.findOne({
+            username: 'admin'
+        });
+
+        const initialCount = await User.countDocuments();
+
+        const response = await adminAgent
+            .delete(`/api/users/${admin._id}`);
+
+        expect(response.status).toBe(403);
+        expect(response.body.message).toBe(
+            'Administrator accounts cannot be deleted.'
+        );
+
+        const unchangedUser = await User.findById(admin._id);
+
+        expect(unchangedUser.toObject()).toEqual(admin.toObject());
+        expect(await User.countDocuments()).toBe(initialCount);
+    });
+
+    test('administrator cannot delete another administrator', async () => {
+        const adminRole = await Role.findOne({
+            name: 'admin'
+        });
+
+        const passwordHash = await bcrypt.hash(
+            'TestPassword123!',
+            4
+        );
+
+        const secondAdmin = await User.create({
+            displayName: 'Second Administrator',
+            username: 'admin02',
+            email: 'admin02@example.com',
+            passwordHash,
+            role: adminRole._id
+        });
+
+        const initialCount = await User.countDocuments();
+
+        const response = await adminAgent
+            .delete(`/api/users/${secondAdmin._id}`);
+
+        expect(response.status).toBe(403);
+        expect(response.body.message).toBe(
+            'Administrator accounts cannot be deleted.'
+        );
+
+        const unchangedUser = await User.findById(secondAdmin._id);
+
+        expect(unchangedUser.toObject()).toEqual(
+            secondAdmin.toObject()
+        );
+
+        expect(await User.countDocuments()).toBe(initialCount);
+    });
+
+    test('returns 400 for an invalid user ID', async () => {
+        const initialCount = await User.countDocuments();
+
+        const response = await adminAgent
+            .delete('/api/users/invalid-id');
+
+        expect(response.status).toBe(400);
+        expect(response.body.message).toBe('Invalid user ID');
+
+        expect(await User.countDocuments()).toBe(initialCount);
+    });
+
+    test('returns 404 when the user does not exist', async () => {
+        const nonexistentId = new User()._id;
+        const initialCount = await User.countDocuments();
+
+        const response = await adminAgent
+            .delete(`/api/users/${nonexistentId}`);
+
+        expect(response.status).toBe(404);
+        expect(response.body.message).toBe('User not found');
+
+        expect(await User.countDocuments()).toBe(initialCount);
+    });
+});

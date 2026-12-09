@@ -6,7 +6,9 @@ import { getAllBookings, getMyBookings } from '../controllers/bookings.js';
 import { requireApiLogin } from '../middleware/auth.js';
 import {
     getAllUsers,
-    getUserById
+    getUserById,
+    updateUser,
+    deleteUser
 } from '../controllers/users.js';
 
 const router = Router();
@@ -564,5 +566,171 @@ router.get('/users', requireApiLogin, getAllUsers);
  *         description: Internal server error
  */
 router.get('/users/:id', requireApiLogin, getUserById);
+
+/**
+ * @swagger
+ * /api/users/{id}:
+ *   patch:
+ *     summary: Update a user
+ *     description: >
+ *       Administrators can update any user.
+ *       Customers can only update their own account.
+ *       Only displayName, username, and email can be updated.
+ *       Password hashes and roles cannot be modified through this endpoint.
+ *     tags:
+ *       - Users
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: MongoDB ObjectId of the user
+ *         schema:
+ *           type: string
+ *         example: "507f1f77bcf86cd799439011"
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             minProperties: 1
+ *             additionalProperties: false
+ *             properties:
+ *               displayName:
+ *                 type: string
+ *                 minLength: 1
+ *                 example: "Updated Customer"
+ *               username:
+ *                 type: string
+ *                 minLength: 1
+ *                 example: "updatedcustomer"
+ *               email:
+ *                 type: string
+ *                 minLength: 1
+ *                 example: "updatedcustomer@example.com"
+ *     responses:
+ *       200:
+ *         description: User successfully updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     _id:
+ *                       type: string
+ *                     displayName:
+ *                       type: string
+ *                     username:
+ *                       type: string
+ *                     email:
+ *                       type: string
+ *                     role:
+ *                       type: object
+ *                       properties:
+ *                         _id:
+ *                           type: string
+ *                         name:
+ *                           type: string
+ *                     createdAt:
+ *                       type: string
+ *                       format: date-time
+ *                     updatedAt:
+ *                       type: string
+ *                       format: date-time
+ *       400:
+ *         description: Invalid user ID, update fields, or update data
+ *         content:
+ *           application/json:
+ *             example:
+ *               message: "Invalid update fields"
+ *       401:
+ *         description: User is not authenticated
+ *         content:
+ *           application/json:
+ *             example:
+ *               message: "Log in first"
+ *       403:
+ *         description: User does not have permission to update this account
+ *         content:
+ *           application/json:
+ *             example:
+ *               message: "You do not have permission."
+ *       404:
+ *         description: User not found
+ *         content:
+ *           application/json:
+ *             example:
+ *               message: "User not found"
+ *       409:
+ *         description: Email or username is already registered
+ *         content:
+ *           application/json:
+ *             example:
+ *               message: "That email or username is already registered."
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             example:
+ *               message: "Failed to update user"
+ */
+router.patch('/users/:id', requireApiLogin, updateUser);
+
+/**
+ * @swagger
+ * /api/users/{id}:
+ *   delete:
+ *     summary: Delete a user
+ *     description: >
+ *       Only administrators can delete customer accounts.
+ *       Administrator accounts cannot be deleted.
+ *     tags:
+ *       - Users
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: MongoDB ObjectId of the user
+ *         schema:
+ *           type: string
+ *         example: "507f1f77bcf86cd799439011"
+ *     responses:
+ *       204:
+ *         description: User successfully deleted
+ *       400:
+ *         description: Invalid user ID
+ *         content:
+ *           application/json:
+ *             example:
+ *               message: "Invalid user ID"
+ *       401:
+ *         description: User is not authenticated
+ *         content:
+ *           application/json:
+ *             example:
+ *               message: "Log in first"
+ *       403:
+ *         description: Insufficient permissions or protected administrator account
+ *         content:
+ *           application/json:
+ *             example:
+ *               message: "You do not have permission."
+ *       404:
+ *         description: User not found
+ *         content:
+ *           application/json:
+ *             example:
+ *               message: "User not found"
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             example:
+ *               message: "Failed to delete user"
+ */
+router.delete('/users/:id', requireApiLogin, deleteUser);
 
 export default router;

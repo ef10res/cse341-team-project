@@ -52,3 +52,21 @@ export const findUserById = async (id) => {
         .populate('role')
         .lean();
 };
+
+export const updateUserById = async (id, updates) => {
+    return User.findByIdAndUpdate(
+        id,
+        { $set: updates },
+        {
+            returnDocument: 'after',
+            runValidators: true
+        }
+    )
+        .select('-passwordHash')
+        .populate('role')
+        .lean();
+};
+
+export const deleteUserById = async (id) => {
+    return User.findByIdAndDelete(id);
+};
