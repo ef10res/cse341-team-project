@@ -70,3 +70,7 @@ export const updateUserById = async (id, updates) => {
 export const deleteUserById = async (id) => {
     return User.findByIdAndDelete(id);
 };
+
+export const findRoleByName = async (roleName) => {
+    return Role.findOne({ name: roleName }).lean();
+};
