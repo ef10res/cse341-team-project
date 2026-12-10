@@ -1,14 +1,31 @@
 import {
     getPaginatedUsers,
+    findRoleByName,
     findUserById
-} from '../models/users.js';
+    } from '../models/users.js';
 
 import mongoose from 'mongoose';
 import { parsePagination } from '../includes/pagination.js';
 
+import {
+    parseUserFilters,
+    buildUserFilter
+} from '../includes/user-filters.js';
+
 export async function getAllUsers(req, res) {
     try {
-        const { page, limit, errors } = parsePagination(req.query);
+        const {
+            page,
+            limit,
+            errors: paginationErrors
+        } = parsePagination(req.query);
+
+        const {
+            filters,
+            errors: filterErrors
+        } = parseUserFilters(req.query);
+
+        const errors = [...paginationErrors, ...filterErrors];
 
         if (errors.length > 0) {
             return res.status(400).json({ errors });
@@ -16,9 +33,17 @@ export async function getAllUsers(req, res) {
 
         const skip = (page - 1) * limit;
 
-        const filter = req.user.role === 'admin'
-            ? {}
-            : { _id: req.user.id };
+        const filter = buildUserFilter(filters);
+
+        if (req.user.role !== 'admin') {
+            filter._id = req.user.id;
+        }
+
+        if (filters.role !== null) {
+            const role = await findRoleByName(filters.role);
+
+            filter.role = role ? role._id : { $in: [] };
+        }
 
         const { users, totalItems } = await getPaginatedUsers({
             filter,
@@ -30,6 +55,7 @@ export async function getAllUsers(req, res) {
 
         return res.status(200).json({
             users,
+            filters,
             pagination: {
                 page,
                 limit,

@@ -1,14 +1,13 @@
 // src/routes/api-routes.js
 import { Router } from 'express';
-import { getAllTrips, getTripById } from '../controllers/trips.js';
+import { getAllTrips, getTripById, addTrip, editTrip, removeTrip } from '../controllers/trips.js';
 import { getSchedulesForTrip, getSchedulesForTripAndMonth } from '../controllers/schedules.js';
 import { getAllBookings, getMyBookings } from '../controllers/bookings.js';
-import { requireApiLogin } from '../middleware/auth.js';
+import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
 import {
     getAllUsers,
     getUserById
 } from '../controllers/users.js';
-
 const router = Router();
 
 /**
@@ -197,6 +196,252 @@ router.get('/trips', getAllTrips);
  *                   example: Failed to fetch trip
  */
 router.get('/trips/:id', getTripById);
+
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     TripInput:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           example: hakone-lake-line
+ *         name:
+ *           type: string
+ *           example: Hakone Lake Line
+ *         description:
+ *           type: string
+ *           example: A gentle lakeside ride with views of Mount Fuji.
+ *         region:
+ *           type: string
+ *           enum: [central, northern, kansai, hokkaido]
+ *           example: central
+ *         startStation:
+ *           type: string
+ *           example: Odawara
+ *         endStation:
+ *           type: string
+ *           example: Hakone-Yumoto
+ *         duration:
+ *           type: string
+ *           example: 1h 30m
+ *         distance:
+ *           type: number
+ *           minimum: 0
+ *           example: 45
+ *         highlights:
+ *           type: array
+ *           items:
+ *             type: string
+ *           example: [Lake views, Hot springs]
+ *         bestSeason:
+ *           type: string
+ *           enum: [spring, summer, autumn, winter]
+ *           example: autumn
+ *         operatingMonths:
+ *           type: array
+ *           items:
+ *             type: integer
+ *             minimum: 1
+ *             maximum: 12
+ *           example: [4, 5, 6, 9, 10, 11]
+ *         imageUrl:
+ *           type: string
+ *           example: /images/routes/alpine-panorama.webp
+ */
+
+/**
+ * @swagger
+ * /api/trips:
+ *   post:
+ *     summary: Create a trip (administrators only)
+ *     tags: [Trips]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             allOf:
+ *               - $ref: '#/components/schemas/TripInput'
+ *               - type: object
+ *                 required: [id, name, description, region, startStation, endStation, duration, distance, highlights, bestSeason, operatingMonths, imageUrl]
+ *     responses:
+ *       201:
+ *         description: The created trip
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/TripInput'
+ *       400:
+ *         description: Missing or invalid fields, or fields that are not allowed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 errors:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       field:
+ *                         type: string
+ *                         example: region
+ *                       message:
+ *                         type: string
+ *       401:
+ *         description: Not logged in
+ *       403:
+ *         description: Logged in without the administrator role
+ *       409:
+ *         description: A trip with that id already exists
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: A trip with that id already exists
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Failed to create trip
+ */
+router.post('/trips', requireApiRole('admin'), addTrip);
+
+/**
+ * @swagger
+ * /api/trips/{id}:
+ *   patch:
+ *     summary: Update some fields of a trip (administrators only)
+ *     tags: [Trips]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         example: alpine-panorama
+ *         description: The slug id of the trip
+ *     requestBody:
+ *       required: true
+ *       description: Send at least one field. The id cannot be changed.
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/TripInput'
+ *     responses:
+ *       200:
+ *         description: The updated trip
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/TripInput'
+ *       400:
+ *         description: Empty body, invalid values, or fields that are not allowed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 errors:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       field:
+ *                         type: string
+ *                         example: distance
+ *                       message:
+ *                         type: string
+ *       401:
+ *         description: Not logged in
+ *       403:
+ *         description: Logged in without the administrator role
+ *       404:
+ *         description: No trip has that id
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Trip not found
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Failed to update trip
+ */
+router.patch('/trips/:id', requireApiRole('admin'), editTrip);
+
+/**
+ * @swagger
+ * /api/trips/{id}:
+ *   delete:
+ *     summary: Delete a trip that has no schedules (administrators only)
+ *     tags: [Trips]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         example: kyoto-temple-circuit
+ *         description: The slug id of the trip
+ *     responses:
+ *       204:
+ *         description: The trip was deleted (no body)
+ *       401:
+ *         description: Not logged in
+ *       403:
+ *         description: Logged in without the administrator role
+ *       404:
+ *         description: No trip has that id
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Trip not found
+ *       409:
+ *         description: The trip still has schedules
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: This trip still has schedules. Remove them first.
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Failed to delete trip
+ */
+router.delete('/trips/:id', requireApiRole('admin'), removeTrip);
 
 /**
  * @swagger
@@ -399,13 +644,16 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  * @swagger
  * /api/users:
  *   get:
- *     summary: Get a paginated list of users
+ *     summary: Get a paginated and filtered list of users
  *     description: >
  *       Returns users sorted by username in ascending order.
- *       Administrators can retrieve all users.
+ *       Administrators can retrieve all matching users.
  *       Standard users can only retrieve their own account.
+ *       Supports role filtering and keyword search by display name,
+ *       username, or email address.
  *       Password hashes are excluded from the response.
- *       A page past the last page returns an empty users array.
+ *       A page past the last page or a search with no matches
+ *       returns an empty users array.
  *     tags: [Users]
  *     parameters:
  *       - in: query
@@ -428,9 +676,26 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  *           default: 10
  *         example: 10
  *         description: Number of users per page
+ *       - in: query
+ *         name: role
+ *         required: false
+ *         description: Filter users by role.
+ *         schema:
+ *           type: string
+ *           enum: [admin, customer]
+ *         example: customer
+ *       - in: query
+ *         name: q
+ *         required: false
+ *         description: Search display names, usernames, or email addresses using MongoDB text search.
+ *         schema:
+ *           type: string
+ *           minLength: 1
+ *           maxLength: 100
+ *         example: pagination
  *     responses:
  *       200:
- *         description: Users retrieved with pagination metadata
+ *         description: Users retrieved with filter and pagination metadata
  *         content:
  *           application/json:
  *             schema:
@@ -458,6 +723,18 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  *                           name:
  *                             type: string
  *                             example: customer
+ *                 filters:
+ *                   type: object
+ *                   properties:
+ *                     role:
+ *                       type: string
+ *                       nullable: true
+ *                       enum: [admin, customer, null]
+ *                       example: customer
+ *                     q:
+ *                       type: string
+ *                       nullable: true
+ *                       example: pagination
  *                 pagination:
  *                   type: object
  *                   properties:
@@ -480,7 +757,7 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  *                       type: boolean
  *                       example: false
  *       400:
- *         description: Invalid pagination parameters
+ *         description: Invalid pagination or filter parameters.
  *         content:
  *           application/json:
  *             schema:
@@ -493,7 +770,7 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  *                     properties:
  *                       field:
  *                         type: string
- *                         example: limit
+ *                         example: role
  *                       message:
  *                         type: string
  *       401:

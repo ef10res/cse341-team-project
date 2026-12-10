@@ -52,3 +52,7 @@ export const findUserById = async (id) => {
         .populate('role')
         .lean();
 };
+
+export const findRoleByName = async (roleName) => {
+    return Role.findOne({ name: roleName }).lean();
+};

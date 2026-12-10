@@ -86,3 +86,183 @@ GET {{baseUrl}}/api/trips?q=
 
 ### Several invalid parameters: all errors reported together (400, three entries)
 GET {{baseUrl}}/api/trips?page=0&region=mars&season=all
+
+### ========================================
+### WRITE REQUESTS (administrators only)
+### Log in as an administrator first. Uses the same adminEmail and adminPassword variables as users.rest.
+### ========================================
+
+### Create a trip without logging in (401)
+# Run before logging in, with no session cookies.
+POST {{baseUrl}}/api/trips
+Content-Type: application/json
+
+{
+  "id": "hakone-lake-line",
+  "name": "Hakone Lake Line",
+  "description": "A gentle lakeside ride with views of Mount Fuji.",
+  "region": "central",
+  "startStation": "Odawara",
+  "endStation": "Hakone-Yumoto",
+  "duration": "1h 30m",
+  "distance": 45,
+  "highlights": ["Lake views", "Hot springs"],
+  "bestSeason": "autumn",
+  "operatingMonths": [4, 5, 6, 9, 10, 11],
+  "imageUrl": "/images/routes/alpine-panorama.webp"
+}
+
+### Login as administrator
+POST {{baseUrl}}/login
+Content-Type: application/x-www-form-urlencoded
+
+email={{adminEmail}}&password={{adminPassword}}
+
+### Create a trip (201)
+POST {{baseUrl}}/api/trips
+Content-Type: application/json
+
+{
+  "id": "hakone-lake-line",
+  "name": "Hakone Lake Line",
+  "description": "A gentle lakeside ride with views of Mount Fuji.",
+  "region": "central",
+  "startStation": "Odawara",
+  "endStation": "Hakone-Yumoto",
+  "duration": "1h 30m",
+  "distance": 45,
+  "highlights": ["Lake views", "Hot springs"],
+  "bestSeason": "autumn",
+  "operatingMonths": [4, 5, 6, 9, 10, 11],
+  "imageUrl": "/images/routes/alpine-panorama.webp"
+}
+
+### Create a trip with an id that already exists (409)
+POST {{baseUrl}}/api/trips
+Content-Type: application/json
+
+{
+  "id": "alpine-panorama",
+  "name": "Duplicate Trip",
+  "description": "Uses an id that is already taken.",
+  "region": "central",
+  "startStation": "A",
+  "endStation": "B",
+  "duration": "1h",
+  "distance": 10,
+  "highlights": ["None"],
+  "bestSeason": "spring",
+  "operatingMonths": [4],
+  "imageUrl": "/images/routes/alpine-panorama.webp"
+}
+
+### Create a trip without a name (400, errors array)
+POST {{baseUrl}}/api/trips
+Content-Type: application/json
+
+{
+  "id": "no-name-trip",
+  "description": "Missing the name field.",
+  "region": "central",
+  "startStation": "A",
+  "endStation": "B",
+  "duration": "1h",
+  "distance": 10,
+  "highlights": ["None"],
+  "bestSeason": "spring",
+  "operatingMonths": [4],
+  "imageUrl": "/images/routes/alpine-panorama.webp"
+}
+
+### Update some fields of a trip (200)
+PATCH {{baseUrl}}/api/trips/hakone-lake-line
+Content-Type: application/json
+
+{
+  "name": "Hakone Lake Line Deluxe",
+  "distance": 50
+}
+
+### Update with an empty body (400)
+PATCH {{baseUrl}}/api/trips/hakone-lake-line
+Content-Type: application/json
+
+{}
+
+### Update trying to change the id (400)
+PATCH {{baseUrl}}/api/trips/hakone-lake-line
+Content-Type: application/json
+
+{
+  "id": "renamed-trip"
+}
+
+### Update with an invalid region (400)
+PATCH {{baseUrl}}/api/trips/hakone-lake-line
+Content-Type: application/json
+
+{
+  "region": "mars"
+}
+
+### Update with a distance that is not a number (400)
+PATCH {{baseUrl}}/api/trips/hakone-lake-line
+Content-Type: application/json
+
+{
+  "distance": "far"
+}
+
+### Update an unknown trip (404)
+PATCH {{baseUrl}}/api/trips/does-not-exist
+Content-Type: application/json
+
+{
+  "name": "Ghost Trip"
+}
+
+### Delete a trip that has schedules (409)
+DELETE {{baseUrl}}/api/trips/romantic-gorge
+
+### Delete a trip with no schedules (204, no body)
+DELETE {{baseUrl}}/api/trips/hakone-lake-line
+
+### Delete the same trip again (404)
+DELETE {{baseUrl}}/api/trips/hakone-lake-line
+
+### Login as customer
+# Clear the administrator session cookies first.
+POST {{baseUrl}}/login
+Content-Type: application/x-www-form-urlencoded
+
+email={{customerEmail}}&password={{customerPassword}}
+
+### Customer tries to create a trip (403)
+POST {{baseUrl}}/api/trips
+Content-Type: application/json
+
+{
+  "id": "customer-trip",
+  "name": "Customer Trip",
+  "description": "Customers cannot create trips.",
+  "region": "central",
+  "startStation": "A",
+  "endStation": "B",
+  "duration": "1h",
+  "distance": 10,
+  "highlights": ["None"],
+  "bestSeason": "spring",
+  "operatingMonths": [4],
+  "imageUrl": "/images/routes/alpine-panorama.webp"
+}
+
+### Customer tries to update a trip (403)
+PATCH {{baseUrl}}/api/trips/alpine-panorama
+Content-Type: application/json
+
+{
+  "name": "Hacked Name"
+}
+
+### Customer tries to delete a trip (403)
+DELETE {{baseUrl}}/api/trips/kyoto-temple-circuit

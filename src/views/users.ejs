@@ -4,11 +4,38 @@
         <%= title %>
     </h1>
 
+    <form id="users-filter-form" role="search">
+
+        <div>
+            <label for="users-search">Search users</label>
+
+            <input type="search" id="users-search" name="q" placeholder="Name, username, or email" maxlength="100">
+        </div>
+
+        <div>
+            <label for="users-role">Role</label>
+
+            <select id="users-role" name="role">
+                <option value="">All roles</option>
+                <option value="admin">Admin</option>
+                <option value="customer">Customer</option>
+            </select>
+        </div>
+
+        <button type="submit">Search</button>
+
+        <button type="button" id="users-clear">
+            Clear filters
+        </button>
+
+    </form>
+
     <div class="trains-state" id="users-loading">
         Loading users...
     </div>
 
-    <div class="trains-state trains-error" id="users-error" hidden></div>
+    <div class="trains-state trains-error" id="users-error" hidden>
+    </div>
 
     <div class="trains-state" id="users-empty" hidden>
         No users found.
@@ -17,19 +44,31 @@
     <div class="routes-grid" id="users-list"></div>
 
     <nav class="pagination" id="users-pagination" aria-label="User pages" hidden>
-        <button type="button" id="users-prev">Previous</button>
+
+        <button type="button" id="users-prev">
+            Previous
+        </button>
+
         <span id="users-page-info" aria-live="polite"></span>
-        <button type="button" id="users-next">Next</button>
+
+        <button type="button" id="users-next">
+            Next
+        </button>
+
     </nav>
 
     <template id="user-card-template">
+
         <div class="route-card">
+
             <div class="route-header">
                 <h2 class="route-name" data-field="username"></h2>
+
                 <span class="route-region" data-field="role"></span>
             </div>
 
             <div class="route-details">
+
                 <div class="detail-item">
                     <span>
                         <strong>Name:</strong>
@@ -43,8 +82,11 @@
                         <span data-field="email"></span>
                     </span>
                 </div>
+
             </div>
+
         </div>
+
     </template>
 
-<%- include('partials/footer') %>
+    <%- include('partials/footer') %>

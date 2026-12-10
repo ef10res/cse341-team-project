@@ -24,3 +24,19 @@ export const getTripFilterOptions = () => {
         seasons: trip.schema.path('bestSeason').enumValues
     };
 };
+
+export const createTrip = async (tripData) => {
+    const createdTrip = await trip.create(tripData);
+
+    return createdTrip.toObject();
+};
+
+export const updateTripById = async (id, updates) => {
+    return trip
+        .findOneAndUpdate({ id }, updates, { returnDocument: 'after', runValidators: true })
+        .lean();
+};
+
+export const deleteTripById = async (id) => {
+    return trip.findOneAndDelete({ id }).lean();
+};

@@ -424,9 +424,12 @@ const hookUsersAdmin = () => {
     const nextEl = document.getElementById('users-next');
     const pageInfoEl = document.getElementById('users-page-info');
 
-    if (!listEl || !templateEl) {
-        return;
-    }
+    const formEl = document.getElementById('users-filter-form');
+    const searchEl = document.getElementById('users-search');
+    const roleEl = document.getElementById('users-role');
+    const clearEl = document.getElementById('users-clear');
+
+    if (!listEl || !templateEl || !formEl) return;
 
     let currentPage = 1;
     let requestId = 0;
@@ -437,46 +440,64 @@ const hookUsersAdmin = () => {
         loadingEl.hidden = false;
         errorEl.hidden = true;
         emptyEl.hidden = true;
+
         prevEl.disabled = true;
         nextEl.disabled = true;
 
         try {
-            const params = new URLSearchParams(window.location.search);
-            const apiParams = new URLSearchParams({ limit: '10' });
+            const params = new URLSearchParams(
+                window.location.search
+            );
 
-            params.getAll('page').forEach((page) => {
-                apiParams.append('page', page);
+            searchEl.value = params.get('q') || '';
+            roleEl.value = params.get('role') || '';
+
+            const apiParams = new URLSearchParams({
+                limit: '10'
             });
 
-            const response = await fetch(`/api/users?${apiParams}`);
+            ['page', 'role', 'q'].forEach((key) => {
+                params.getAll(key).forEach((value) => {
+                    apiParams.append(key, value);
+                });
+            });
+
+            const response = await fetch(
+                `/api/users?${apiParams}`
+            );
 
             if (!response.ok) {
-                throw new Error(`Failed to load users (${response.status})`);
+                throw new Error(
+                    `Failed to load users (${response.status})`
+                );
             }
 
             const payload = await response.json();
 
-            if (activeRequest !== requestId) {
-                return;
-            }
+            if (activeRequest !== requestId) return;
 
             const users = payload.users || [];
+
             const fragment = document.createDocumentFragment();
 
             users.forEach((user) => {
                 const card = templateEl.content.cloneNode(true);
 
-                card.querySelector('[data-field="username"]').textContent =
-                    user.username;
+                card.querySelector(
+                    '[data-field="username"]'
+                ).textContent = user.username;
 
-                card.querySelector('[data-field="displayName"]').textContent =
-                    user.displayName;
+                card.querySelector(
+                    '[data-field="displayName"]'
+                ).textContent = user.displayName;
 
-                card.querySelector('[data-field="email"]').textContent =
-                    user.email;
+                card.querySelector(
+                    '[data-field="email"]'
+                ).textContent = user.email;
 
-                card.querySelector('[data-field="role"]').textContent =
-                    user.role?.name || 'Unknown';
+                card.querySelector(
+                    '[data-field="role"]'
+                ).textContent = user.role?.name || 'Unknown';
 
                 fragment.appendChild(card);
             });
@@ -495,15 +516,14 @@ const hookUsersAdmin = () => {
             emptyEl.hidden = users.length > 0;
             paginationEl.hidden = totalPages === 0;
 
-            pageInfoEl.textContent = `Page ${page} of ${totalPages}`;
+            pageInfoEl.textContent =
+                `Page ${page} of ${totalPages}`;
 
             prevEl.disabled = !hasPreviousPage;
             nextEl.disabled = !hasNextPage;
 
         } catch (error) {
-            if (activeRequest !== requestId) {
-                return;
-            }
+            if (activeRequest !== requestId) return;
 
             console.error('Error loading users:', error);
 
@@ -512,13 +532,45 @@ const hookUsersAdmin = () => {
             errorEl.hidden = false;
 
             errorEl.textContent =
-                'Unable to load users. Please check the page number or try again.';
+                'Unable to load users. Please check your filters or try again.';
 
         } finally {
             if (activeRequest === requestId) {
                 loadingEl.hidden = true;
             }
         }
+    };
+
+    const applyFilters = () => {
+        const url = new URL(window.location.href);
+
+        const searchText = searchEl.value.trim();
+        const role = roleEl.value;
+
+        if (searchText) {
+            url.searchParams.set('q', searchText);
+        } else {
+            url.searchParams.delete('q');
+        }
+
+        if (role) {
+            url.searchParams.set('role', role);
+        } else {
+            url.searchParams.delete('role');
+        }
+
+        url.searchParams.set('page', '1');
+
+        window.history.pushState({}, '', url);
+
+        loadUsers();
+    };
+
+    const clearFilters = () => {
+        searchEl.value = '';
+        roleEl.value = '';
+
+        applyFilters();
     };
 
     const goToPage = (pageNumber) => {
@@ -531,9 +583,23 @@ const hookUsersAdmin = () => {
         loadUsers();
     };
 
-    prevEl.addEventListener('click', () => goToPage(currentPage - 1));
+    formEl.addEventListener('submit', (event) => {
+        event.preventDefault();
 
-    nextEl.addEventListener('click', () => goToPage(currentPage + 1));
+        applyFilters();
+    });
+
+    roleEl.addEventListener('change', applyFilters);
+
+    clearEl.addEventListener('click', clearFilters);
+
+    prevEl.addEventListener('click', () => {
+        goToPage(currentPage - 1);
+    });
+
+    nextEl.addEventListener('click', () => {
+        goToPage(currentPage + 1);
+    });
 
     window.addEventListener('popstate', loadUsers);
 
